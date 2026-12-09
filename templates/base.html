@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}AI Chatbot{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <style>
@@ -204,7 +206,54 @@
 </head>
 <body>
     {% block content %}{% endblock %}
-    
+    <script>
+        (function () {
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+            window.getCsrfToken = () => csrfToken;
+
+            window.escapeHtml = function (text) {
+                const div = document.createElement('div');
+                div.textContent = text == null ? '' : String(text);
+                return div.innerHTML;
+            };
+
+            window.renderSafeMarkdown = function (markdownText) {
+                const rawHtml = typeof marked !== 'undefined'
+                    ? marked.parse(markdownText || '')
+                    : window.escapeHtml(markdownText || '');
+                if (typeof DOMPurify !== 'undefined') {
+                    return DOMPurify.sanitize(rawHtml);
+                }
+                return window.escapeHtml(markdownText || '');
+            };
+
+            window.formatApiError = function (data, fallback = 'Request failed') {
+                if (!data) return fallback;
+                if (Array.isArray(data.message)) {
+                    return data.message.map(err => `${(err.loc || []).join('.')}: ${err.msg}`).join('\n');
+                }
+                return data.message || data.error || fallback;
+            };
+
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = function (input, init = {}) {
+                const method = (init.method || 'GET').toUpperCase();
+                const isSameOrigin = typeof input === 'string'
+                    ? (!input.startsWith('http://') && !input.startsWith('https://')) || input.startsWith(window.location.origin)
+                    : true;
+
+                if (isSameOrigin && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && csrfToken) {
+                    const headers = new Headers(init.headers || {});
+                    if (!headers.has('X-CSRF-Token')) {
+                        headers.set('X-CSRF-Token', csrfToken);
+                    }
+                    init = { ...init, headers };
+                }
+                return originalFetch(input, init);
+            };
+        })();
+    </script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

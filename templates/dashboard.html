@@ -123,7 +123,10 @@
         <div class="avatar">{{ session.get('username', 'U')[0].upper() }}</div>
         <div>
           <h3 style="font-size: 1rem;">{{ session.get('username', 'User') }}</h3>
-          <a href="/logout" class="text-sm text-muted hover:text-white">Sign Out</a>
+          <form action="/logout" method="POST" style="display: inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="text-sm text-muted hover:text-white" style="background: none; border: none; padding: 0; font: inherit; cursor: pointer;">Sign Out</button>
+          </form>
         </div>
       </div>
 
@@ -185,7 +188,7 @@
       list.innerHTML = data.conversations.map(conv => `
                 <div class="conversation-item">
                     <a href="/chat/${conv.id}" class="conv-info" style="flex:1;">
-                        <h4>${conv.title}</h4>
+                        <h4>${escapeHtml(conv.title || 'Untitled Chat')}</h4>
                         <p>${new Date(conv.updated_at).toLocaleDateString()}</p>
                     </a>
                     <button class="btn btn-ghost" onclick="deleteConversation(${conv.id})" style="padding: 4px 8px;">×</button>
@@ -204,8 +207,10 @@
         body: JSON.stringify({ mode })
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         window.location.href = `/chat/${data.conversation_id}`;
+      } else {
+        alert(formatApiError(data, 'Failed to start chat'));
       }
     } catch (e) {
       alert('Failed to start chat');
@@ -215,7 +220,12 @@
   async function deleteConversation(id) {
     if (!confirm('Delete this conversation?')) return;
     try {
-      await fetch(`/api/conversation/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/conversation/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(formatApiError(data, 'Failed to delete'));
+        return;
+      }
       loadConversations();
     } catch (e) {
       alert('Failed to delete');

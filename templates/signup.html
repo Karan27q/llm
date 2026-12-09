@@ -106,27 +106,22 @@
 
       if (res.ok) {
         if (data.verification_required) {
-          messageDiv.innerHTML = 'Account created! Please check your verification link to activate and log in.';
+          messageDiv.textContent = 'Account created! Please check your verification link to activate and log in.';
           messageDiv.style.color = 'var(--success-color)';
           setTimeout(() => window.location.href = '/login', 4000);
         } else {
-          messageDiv.innerHTML = 'Account created successfully! Redirecting to login...';
+          messageDiv.textContent = 'Account created successfully! Redirecting to login...';
           messageDiv.style.color = 'var(--success-color)';
           setTimeout(() => window.location.href = '/login', 1200);
         }
       } else {
-        // Handle validation errors from Pydantic
-        let errorMsg = data.message;
-        if (Array.isArray(data.message)) {
-          errorMsg = data.message.map(err => `${err.loc.join('.')}: ${err.msg}`).join('<br>');
-        }
-        messageDiv.innerHTML = errorMsg;
+        messageDiv.textContent = formatApiError(data, 'Failed to create account.');
         messageDiv.style.color = 'var(--danger-color)';
         btn.disabled = false;
         btn.innerText = 'Create Account';
       }
     } catch (error) {
-      messageDiv.innerHTML = 'Connection error. Please try again.';
+      messageDiv.textContent = 'Connection error. Please try again.';
       messageDiv.style.color = 'var(--danger-color)';
       btn.disabled = false;
       btn.innerText = 'Create Account';

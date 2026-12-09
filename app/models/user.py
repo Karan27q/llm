@@ -4,6 +4,7 @@ from sqlalchemy.orm import relationship
 from app.database import Base
 from app.models.base import SoftDeleteMixin
 
+
 class User(Base, SoftDeleteMixin):
     __tablename__ = "users"
 
@@ -11,9 +12,9 @@ class User(Base, SoftDeleteMixin):
     username = Column(String(150), unique=True, nullable=False, index=True)
     password_hash = Column(String(256), nullable=False)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)
-    
-    # Phase 2 Security Hardening Fields
-    email = Column(String(255), nullable=True)
+
+    # Security Hardening Fields
+    email = Column(String(255), unique=True, nullable=True, index=True)
     role = Column(String(50), default="user", nullable=False, index=True)
     is_verified = Column(Boolean, default=False, nullable=False)
     verification_token = Column(String(256), nullable=True)

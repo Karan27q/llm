@@ -197,14 +197,14 @@
                         </select>
                     </td>
                     <td>
-                        {% if user.locked_until %}
+                        {% if user.locked_until and user.locked_until > now %}
                         <span class="badge badge-danger">Locked</span>
                         {% else %}
                         <span class="badge badge-success">Unlocked</span>
                         {% endif %}
                     </td>
                     <td>
-                        {% if user.locked_until %}
+                        {% if user.locked_until and user.locked_until > now %}
                         <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.8rem; border-radius: 4px;" onclick="unlockUser({{ user.id }})">Unlock</button>
                         {% else %}
                         <span class="text-muted">—</span>

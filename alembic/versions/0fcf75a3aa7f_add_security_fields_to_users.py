@@ -24,7 +24,7 @@ def upgrade() -> None:
     with op.batch_alter_table('users', schema=None) as batch_op:
         batch_op.add_column(sa.Column('email', sa.String(length=255), nullable=True))
         batch_op.add_column(sa.Column('role', sa.String(length=50), nullable=False, server_default='user'))
-        batch_op.add_column(sa.Column('is_verified', sa.Boolean(), nullable=False, server_default='1'))
+        batch_op.add_column(sa.Column('is_verified', sa.Boolean(), nullable=False, server_default=sa.true()))
         batch_op.add_column(sa.Column('verification_token', sa.String(length=256), nullable=True))
         batch_op.add_column(sa.Column('failed_login_attempts', sa.Integer(), nullable=False, server_default='0'))
         batch_op.add_column(sa.Column('locked_until', sa.DateTime(), nullable=True))

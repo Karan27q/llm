@@ -1,5 +1,6 @@
 import os
 import sys
+
 # Add project root to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -9,48 +10,31 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from alembic import context
-from app.database import Base, try_connect
-from app.config import Config
+from app.database import Base, resolve_database_url
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
 # Interpret the config file for Python logging.
-# This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Dynamic DB URL configuration
-db_url = Config.DATABASE_URL
-if not db_url or not try_connect(db_url):
-    print("Database URL is unreachable. Running migrations against local SQLite fallback database.")
-    db_url = "sqlite:///chat_history.db"
+# Dynamic DB URL configuration (escape '%' for configparser interpolation)
+db_url = resolve_database_url()
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
-config.set_main_option("sqlalchemy.url", db_url)
-
-# add your model's MetaData object here
-# for 'autogenerate' support
-import app.models.user
-import app.models.conversation
-import app.models.message
-import app.models.audit_log
+# add your model's MetaData object here for 'autogenerate' support
+import app.models.user  # noqa: F401
+import app.models.conversation  # noqa: F401
+import app.models.message  # noqa: F401
+import app.models.audit_log  # noqa: F401
 
 target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode.
-
-    This configures the context with just a URL
-    and not an Engine, though an Engine is acceptable
-    here as well.  By skipping the Engine creation
-    we don't even need a DBAPI to be available.
-
-    Calls to context.execute() here emit the given string to the
-    script output.
-
-    """
+    """Run migrations in 'offline' mode."""
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
         url=url,
@@ -65,12 +49,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode.
-
-    In this scenario we need to create an Engine
-    and associate a connection with the context.
-
-    """
+    """Run migrations in 'online' mode."""
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

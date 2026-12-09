@@ -65,17 +65,17 @@
       const data = await res.json();
 
       if (res.ok) {
-        messageDiv.innerHTML = 'Login successful! Redirecting...';
+        messageDiv.textContent = 'Login successful! Redirecting...';
         messageDiv.style.color = 'var(--success-color)';
         setTimeout(() => window.location.href = '/dashboard', 800);
       } else {
-        messageDiv.innerHTML = data.message;
+        messageDiv.textContent = formatApiError(data, 'Login failed');
         messageDiv.style.color = 'var(--danger-color)';
         btn.disabled = false;
         btn.innerText = 'Sign In';
       }
     } catch (error) {
-      messageDiv.innerHTML = 'Connection error. Please try again.';
+      messageDiv.textContent = 'Connection error. Please try again.';
       messageDiv.style.color = 'var(--danger-color)';
       btn.disabled = false;
       btn.innerText = 'Sign In';
